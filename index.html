@@ -29,7 +29,7 @@ aside{grid-area:1/2/4/3;display:flex;flex-direction:column;justify-content:flex-
 button{pointer-events:auto;font:600 16px/1.2 Onest,system-ui,sans-serif;color:var(--ink);background:#3a1427;border:0;border-radius:6px;min-height:46px;padding:8px 12px;cursor:pointer}
 button:hover{background:#56203b}
 button[aria-pressed=true]{background:var(--pink);color:#2a0415}
-#music{font-size:14px;min-height:44px}
+#music,#theme{font-size:14px;min-height:44px}#theme{background:none;padding:8px 4px;text-align:left}#theme:hover{color:var(--pink)}
 button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 @media(max-width:760px){
 main{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);gap:8px;padding:16px}
@@ -55,7 +55,7 @@ h1{margin-bottom:4px}
 <header><h1>Диконя, это тебе</h1><p id="day">Кустовые розы, потому что ты их любишь. Эти не завянут.</p></header>
 <div id="stage"></div>
 <aside>
-<div class="live"><b>Эфир</b><span>В чате одни цветы</span><button id="music" aria-pressed="false">Музыка</button></div>
+<div class="live"><b>Эфир</b><button id="theme" title="Сменить тему эфира"></button><button id="music" aria-pressed="false">Музыка</button></div>
 <ul id="chat" aria-live="polite"></ul>
 <div><p id="ask">Как ты сегодня?</p><div class="moods" id="moods"></div></div>
 </aside>
@@ -75,19 +75,47 @@ const DAYS=[
 'Маленькая радость на сегодня уже есть: ты сюда зашла.',
 'Сегодня хороший день, чтобы похвалить себя за мелочь.',
 'Твоя улыбка идёт этому букету.'];
-const WHO={lily:['Лилия','#ff8fbd'],rose:['Роза','#ffb3a7'],cream:['Кустовая роза','#ffd0c4'],fly:['Бабочка','#7cc5ff'],bow:['Бантик','#fff'],bud:['Бутончик','#b9e38a']};
-const HELLO=[['fly','Диконя пришла! Все в сборе?'],['cream','Нас сегодня больше всех. Кто-то запомнил, что ты любишь кустовые розы'],['lily','А мы тут за компанию']];
+const WHO={lily:['Лилия','#ff8fbd'],rose:['Роза','#ffb3a7'],cream:['Кустовая роза','#ffd0c4'],fly:['Бабочка','#7cc5ff'],bow:['Бантик','#fff'],bud:['Бутончик','#b9e38a'],di:['dimurderer1','#ffd166']};
+// Сценарии эфира: t — название, d — диалоги по порядку. При каждом заходе включается следующий.
+const SCENES=[
+{t:'Кустовой эфир',d:[
+ [['fly','Диконя пришла! Все в сборе?'],['cream','Нас сегодня больше всех. Кто-то запомнил, что ты любишь кустовые розы'],['lily','А мы тут за компанию']],
+ [['bud','Всем привет! Откуда вы?'],['di','Из Костаная'],['bow','Закрепляю, чтобы два раза не спрашивать']],
+ [['bud','А откуда вы?'],['di','Из Костаная'],['bow','Не помогло']],
+ [['bud','Почему тут почти одни кустовые розы?'],['bow','Обычный букет собрать легко. А этот собирали для Дикони']],
+ [['cream','Можно мы останемся тут навсегда?'],['di','Можно'],['cream','Девочки, распаковываемся']]]},
+{t:'Допрос новичка',d:[
+ [['fly','Внимание, в чате новенький'],['bud','Здравствуйте, у меня три вопроса'],['bow','Мы даже знаем какие']],
+ [['bud','Вопрос первый. Откуда вы?'],['di','Из Костаная']],
+ [['bud','Вопрос второй. Что за медали?'],['di','Каратэ'],['bud','Понял. Сажусь ровно']],
+ [['bud','Вопрос третий. Во что играете?'],['di','В гляделки с букетом. Пока веду']],
+ [['bud','Вопрос четвёртый...'],['rose','Было же три!'],['bud','Откуда вы?'],['di','...'],['lily','Из Костаная!'],['cream','Из Костаная!']]]},
+{t:'День мэма',d:[
+ [['bud','Скиньте мэм'],['di','Кого скинуть?'],['fly','Да, мэм! Есть, мэм!']],
+ [['rose','Коллекция мэмов пополняется'],['lily','Мэмы, постройтесь по росту']],
+ [['bud','Я хотел написать «мем»'],['di','Поздно'],['bow','Теперь это традиция']],
+ [['bud','Этот мэм смешной'],['cream','Мэм просит обращаться к ней уважительно']],
+ [['fly','Итоги дня: мемов ноль, мэм одна, и она лучшая']]]},
+{t:'Турнир по каратэ',d:[
+ [['fly','Добро пожаловать на турнир! В красном углу Роза, в розовом Лилия'],['rose','Я вообще-то тоже розовая']],
+ [['bud','А что за медали?'],['di','Каратэ'],['bud','Можно я просто посмотрю с трибуны?']],
+ [['lily','Кия!'],['cream','Ты уронила лепесток'],['lily','Это был приём']],
+ [['bow','Напоминаю: чёрный пояс тут завязываю я']],
+ [['fly','Победила Диконя'],['bud','Она же не участвовала'],['fly','Поэтому остальные ещё целы']]]},
+{t:'Тихий эфир',d:[
+ [['lily','Тсс, сегодня говорим шёпотом'],['fly','Лечу на цыпочках']],
+ [['bud','(шёпотом) откуда вы?'],['di','(шёпотом) из Костаная']],
+ [['cream','Как хорошо, когда никуда не надо'],['rose','Просто сидим. Просто цветём']],
+ [['bow','Диконя, если день был длинный, он уже почти закончился']],
+ [['fly','Допью росу и тоже спать'],['lily','Сладких снов всем, кто дослушал']]]}];
 // Приколы с эфиров: каждая строка в скобках — отдельный мини-диалог
 const GAGS=[
-[['bud','Почему тут почти одни кустовые розы?'],['bow','Обычный букет собрать легко. А этот собирали для Дикони']],
-[['bud','Откуда вы?'],['bow','Из Костаная'],['bud','А откуда вы?'],['bow','Из Костаная. Всё, закрепляю']],
-[['bud','Что за медали?'],['rose','Каратэ'],['bud','Понял. Сажусь ровно, веду себя хорошо']],
-[['bud','Во что играете?'],['cream','Сейчас в гляделки с букетом. Букет проигрывает']],
-[['bud','Скиньте мэм'],['lily','Кого скинуть?'],['fly','Да, мэм! Есть, мэм!'],['bow','Мэм дня найден']],
-[['bud','Всем привет, а отку...'],['lily','Из Костаная!'],['rose','Из Костаная!'],['fly','Из Костаная!']],
-[['fly','Ставлю на то, что сейчас спросят про медали'],['bud','А что за медали?'],['fly','Каратэ. Я же говорила']],
+[['bud','Откуда вы?'],['di','Из Костаная'],['bud','А поточнее?'],['di','Из самого Костаная']],
+[['bud','Всем привет, а отку...'],['di','Из Костаная']],
+[['fly','Ставлю на то, что сейчас спросят про медали'],['bud','А что за медали?'],['di','Каратэ'],['fly','Я же говорила']],
+[['bud','Во что играете?'],['di','В «угадай, что спросят дальше»'],['bud','Откуда вы?'],['di','Угадала']],
 [['cream','Кто обидит Диконю, тому покажут медали'],['bow','И за что их дали, тоже покажут']],
-[['bud','Этот мэм смешной'],['rose','Мэм просит обращаться к ней уважительно']]];
+[['bud','Есть новые мэмы?'],['di','Мэм на месте']]];
 const IDLE=[
 ['cream','Диконя любит кустовые розы. Я не плачу, это роса'],['cream','Нас на одной веточке семеро, и все за Диконю'],['rose','Ладно, кустовые сегодня главные. Я не ревную. Почти'],
 ['rose','Эфир уютный, никуда не ухожу'],['lily','У неё сегодня очень красивые глаза, подтвердите в чате'],['cream','Подтверждаю'],
@@ -121,10 +149,15 @@ if(seen)$('day').textContent=DAYS[dayNo%DAYS.length];
 let queue=[],nextAt=0,idleAt=0;
 const bag=a=>{let b=[];return()=>{if(!b.length)b=a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);return b.pop()}};
 const idle=bag(IDLE),gag=bag(GAGS);let turn=0;const tapLine=bag(TAP);
-function post([w,text]){const li=document.createElement('li'),b=document.createElement('b');b.textContent=WHO[w][0];b.style.color=WHO[w][1];li.append(b,text);$('chat').append(li);while($('chat').children.length>14)$('chat').firstChild.remove();idleAt=performance.now()+9000}
+function post([w,text]){const li=document.createElement('li'),b=document.createElement('b');b.textContent=WHO[w][0];b.style.color=WHO[w][1];li.append(b,text);$('chat').append(li);while($('chat').children.length>14)$('chat').firstChild.remove();idleAt=performance.now()+6000}
 function say(list){queue=[...list];nextAt=performance.now()+350}
-setInterval(()=>{if(document.hidden)return;const t=performance.now();if(queue.length){if(t>nextAt){post(queue.shift());nextAt=t+1900}}else if(t>idleAt){if(turn++%2)post(idle());else say(gag())}},150);
-post(HELLO[0]);say(HELLO.slice(1));nextAt=performance.now()+2500;
+setInterval(()=>{if(document.hidden)return;const t=performance.now();if(queue.length){if(t>nextAt){post(queue.shift());nextAt=t+1900}}else if(t>idleAt){if(dlg<scene.d.length)say(scene.d[dlg++]);else if(turn++%2)post(idle());else say(gag())}},150);
+// сценарии
+let scene,dlg=0,cur=-1;
+function start(i){cur=i;scene=SCENES[i];dlg=1;$('chat').textContent='';$('theme').textContent=scene.t+' ↻';try{localStorage.setItem('dk-scene',i)}catch{}post(scene.d[0][0]);say(scene.d[0].slice(1));nextAt=performance.now()+2300}
+{let last=-1;try{last=+(localStorage.getItem('dk-scene')??-1)}catch{}const h=now.getHours(),quiet=SCENES.length-1;
+start(last>=0&&last!==quiet&&(h>=23||h<5)?quiet:((last+1)%SCENES.length||0))}
+$('theme').onclick=()=>start((cur+1)%SCENES.length);
 
 // настроение
 let mood='',moodEnd=0;
@@ -255,9 +288,9 @@ function tick(t){requestAnimationFrame(tick);const dt=min(.05,(t-last)/1000);las
 const m=t<moodEnd?mood:'';if(!m&&mood){mood='';for(const x of $('moods').children)x.setAttribute('aria-pressed',false)}
 const auto=still?0:m==='party'?1.5:m==='rest'?.08:m==='hug'?.1:.22;spin+=(auto-spin)*dt*2;
 if(!drag){yaw+=(spin+vy)*dt;vy*=Math.exp(-dt*2.5)}
-const z=zt*(m==='hug'?(innerWidth<761?1.12:1.4):1);zoom+=(z-zoom)*min(1,dt*1.4);dim+=((m==='rest'?.62:1)-dim)*dt*1.5;
+const z=zt*(m==='hug'?(innerWidth<761?1:1.4):1);zoom+=(z-zoom)*min(1,dt*1.4);dim+=((m==='rest'?.62:1)-dim)*dt*1.5;
 // бабочка
-const q=t/1000,k=ss(T0-.5,T0+2,time),u=min(time,T0+2),a=u*1.9,s0=[sin(a)*1.35,mix(-1.5,1.5,u/T0),cos(a)*1.35],g=time*(m==='party'?.75:.5),s1=[sin(g)*1.18,1.15+.42*sin(time*.37),cos(g*.9)*.75+.55],np=s0.map((x,i)=>mix(x,s1[i],k)),sp=still?0:1;
+const q=t/1000,k=ss(T0-.5,T0+2,time),u=min(time,T0+2),a=u*1.9,s0=[sin(a)*1.35,mix(-1.5,1.5,u/T0),cos(a)*1.35],g=time*(m==='party'?.75:.5),s1=[sin(g)*1.18,1.15+.42*sin(time*.37),cos(g*.9)*.75+.55],away=max(1,1.5/Math.hypot(s1[0],s1[1]-DC[1],s1[2])),np=s0.map((x,i)=>mix(x,DC[i]+(s1[i]-DC[i])*away,k)),sp=still?0:1;
 const dx=np[0]-fly.p[0];fly.p=np;fly.h=mix(fly.h||0,max(-1,min(1,dx/max(dt,.004)*.7)),.06);
 const fl=sp*sin(q*(m==='rest'?6:15))*.75+.35,cf=cos(fl),sf=sin(fl),tl=-fly.h*.75,ct=cos(tl),st=sin(tl);let i=0;
 const add=(x,y,z,c,s)=>{DY[i++]=x;DY[i++]=y;DY[i++]=z;DY[i++]=c[0];DY[i++]=c[1];DY[i++]=c[2];DY[i++]=s};
