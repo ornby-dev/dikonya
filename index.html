@@ -20,7 +20,9 @@ aside{grid-area:1/2/4/3;display:flex;flex-direction:column;justify-content:flex-
 .live{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--soft)}
 .live b{background:#e0246e;color:#fff;font-weight:600;border-radius:4px;padding:2px 8px}
 #music{margin-left:auto}
-#chat{list-style:none;margin:0;padding:0;flex:0 1 420px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;-webkit-mask:linear-gradient(transparent,#000 28%);mask:linear-gradient(transparent,#000 28%)}
+#chat{list-style:none;margin:0;padding:0;flex:0 1 420px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;pointer-events:auto;scrollbar-width:thin;scrollbar-color:#6b2b4b transparent;display:flex;flex-direction:column;gap:10px;-webkit-mask:linear-gradient(transparent,#000 18px);mask:linear-gradient(transparent,#000 18px)}
+#chat li:first-child{margin-top:auto;padding-top:14px}
+#chat:focus-visible{outline:2px solid var(--blue)}
 #chat li{flex:none;animation:in .35s ease-out;text-shadow:0 1px 3px var(--bg),0 0 8px var(--bg)}
 #chat b{font-weight:600;margin-right:.45em}
 @keyframes in{from{opacity:0;transform:translateY(10px)}}
@@ -29,7 +31,7 @@ aside{grid-area:1/2/4/3;display:flex;flex-direction:column;justify-content:flex-
 button{pointer-events:auto;font:600 16px/1.2 Onest,system-ui,sans-serif;color:var(--ink);background:#3a1427;border:0;border-radius:6px;min-height:46px;padding:8px 12px;cursor:pointer}
 button:hover{background:#56203b}
 button[aria-pressed=true]{background:var(--pink);color:#2a0415}
-#music,#theme{font-size:14px;min-height:44px}#theme{background:none;padding:8px 4px;text-align:left}#theme:hover{color:var(--pink)}
+#music{font-size:14px;min-height:44px}
 button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 @media(max-width:760px){
 main{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);gap:8px;padding:16px}
@@ -42,7 +44,7 @@ header p{font-size:15px}
 @media(max-width:760px) and (max-height:740px){
 main{padding:12px 16px;gap:2px}
 aside{gap:4px}
-#chat{height:74px}
+#chat{height:104px}
 #ask{font-size:15px;margin-bottom:5px}
 .moods{gap:6px}
 .moods button{min-height:44px;padding:4px 8px}
@@ -55,8 +57,8 @@ h1{margin-bottom:4px}
 <header><h1>Диконя, это тебе</h1><p id="day">Кустовые розы, потому что ты их любишь. Эти не завянут.</p></header>
 <div id="stage"></div>
 <aside>
-<div class="live"><b>Эфир</b><button id="theme" title="Сменить тему эфира"></button><button id="music" aria-pressed="false">Музыка</button></div>
-<ul id="chat" aria-live="polite"></ul>
+<div class="live"><b>Эфир</b><span>В чате одни цветы</span><button id="music" aria-pressed="false">Музыка</button></div>
+<ul id="chat" aria-live="polite" tabindex="0" aria-label="Чат цветов"></ul>
 <div><p id="ask">Как ты сегодня?</p><div class="moods" id="moods"></div></div>
 </aside>
 </main>
@@ -76,38 +78,38 @@ const DAYS=[
 'Сегодня хороший день, чтобы похвалить себя за мелочь.',
 'Твоя улыбка идёт этому букету.'];
 const WHO={lily:['Лилия','#ff8fbd'],rose:['Роза','#ffb3a7'],cream:['Кустовая роза','#ffd0c4'],fly:['Бабочка','#7cc5ff'],bow:['Бантик','#fff'],bud:['Бутончик','#b9e38a'],di:['dimurderer1','#ffd166']};
-// Сценарии эфира: t — название, d — диалоги по порядку. При каждом заходе включается следующий.
+// Сюжеты чата: идут одной лентой. Первый открывает чат, остальные перемешиваются, внутри сюжета порядок сохраняется.
 const SCENES=[
-{t:'Кустовой эфир',d:[
+[
  [['fly','Диконя пришла! Все в сборе?'],['cream','Нас сегодня больше всех. Кто-то запомнил, что ты любишь кустовые розы'],['lily','А мы тут за компанию']],
  [['bud','Всем привет! Откуда вы?'],['di','Из Костаная'],['bow','Закрепляю, чтобы два раза не спрашивать']],
  [['bud','А откуда вы?'],['di','Из Костаная'],['bow','Не помогло']],
  [['bud','Почему тут почти одни кустовые розы?'],['bow','Обычный букет собрать легко. А этот собирали для Дикони']],
- [['cream','Можно мы останемся тут навсегда?'],['di','Можно'],['cream','Девочки, распаковываемся']]]},
-{t:'Допрос новичка',d:[
+ [['cream','Можно мы останемся тут навсегда?'],['di','Можно'],['cream','Девочки, распаковываемся']]],
+[
  [['fly','Внимание, в чате новенький'],['bud','Здравствуйте, у меня три вопроса'],['bow','Мы даже знаем какие']],
  [['bud','Вопрос первый. Откуда вы?'],['di','Из Костаная']],
  [['bud','Вопрос второй. Что за медали?'],['di','Каратэ'],['bud','Понял. Сажусь ровно']],
  [['bud','Вопрос третий. Во что играете?'],['di','В гляделки с букетом. Пока веду']],
- [['bud','Вопрос четвёртый...'],['rose','Было же три!'],['bud','Откуда вы?'],['di','...'],['lily','Из Костаная!'],['cream','Из Костаная!']]]},
-{t:'День мэма',d:[
+ [['bud','Вопрос четвёртый...'],['rose','Было же три!'],['bud','Откуда вы?'],['di','...'],['lily','Из Костаная!'],['cream','Из Костаная!']]],
+[
  [['bud','Скиньте мэм'],['di','Кого скинуть?'],['fly','Да, мэм! Есть, мэм!']],
  [['rose','Коллекция мэмов пополняется'],['lily','Мэмы, постройтесь по росту']],
  [['bud','Я хотел написать «мем»'],['di','Поздно'],['bow','Теперь это традиция']],
  [['bud','Этот мэм смешной'],['cream','Мэм просит обращаться к ней уважительно']],
- [['fly','Итоги дня: мемов ноль, мэм одна, и она лучшая']]]},
-{t:'Турнир по каратэ',d:[
+ [['fly','Итоги дня: мемов ноль, мэм одна, и она лучшая']]],
+[
  [['fly','Добро пожаловать на турнир! В красном углу Роза, в розовом Лилия'],['rose','Я вообще-то тоже розовая']],
  [['bud','А что за медали?'],['di','Каратэ'],['bud','Можно я просто посмотрю с трибуны?']],
  [['lily','Кия!'],['cream','Ты уронила лепесток'],['lily','Это был приём']],
  [['bow','Напоминаю: чёрный пояс тут завязываю я']],
- [['fly','Победила Диконя'],['bud','Она же не участвовала'],['fly','Поэтому остальные ещё целы']]]},
-{t:'Тихий эфир',d:[
- [['lily','Тсс, сегодня говорим шёпотом'],['fly','Лечу на цыпочках']],
+ [['fly','Победила Диконя'],['bud','Она же не участвовала'],['fly','Поэтому остальные ещё целы']]],
+[
+ [['lily','Тсс, а давайте минутку шёпотом'],['fly','Лечу на цыпочках']],
  [['bud','(шёпотом) откуда вы?'],['di','(шёпотом) из Костаная']],
  [['cream','Как хорошо, когда никуда не надо'],['rose','Просто сидим. Просто цветём']],
  [['bow','Диконя, если день был длинный, он уже почти закончился']],
- [['fly','Допью росу и тоже спать'],['lily','Сладких снов всем, кто дослушал']]]}];
+ [['fly','Допью росу и тоже спать'],['lily','Сладких снов всем, кто дослушал']]]];
 // Приколы с эфиров: каждая строка в скобках — отдельный мини-диалог
 const GAGS=[
 [['bud','Откуда вы?'],['di','Из Костаная'],['bud','А поточнее?'],['di','Из самого Костаная']],
@@ -148,16 +150,16 @@ if(seen)$('day').textContent=DAYS[dayNo%DAYS.length];
 // чат
 let queue=[],nextAt=0,idleAt=0;
 const bag=a=>{let b=[];return()=>{if(!b.length)b=a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);return b.pop()}};
-const idle=bag(IDLE),gag=bag(GAGS);let turn=0;const tapLine=bag(TAP);
-function post([w,text]){const li=document.createElement('li'),b=document.createElement('b');b.textContent=WHO[w][0];b.style.color=WHO[w][1];li.append(b,text);$('chat').append(li);while($('chat').children.length>14)$('chat').firstChild.remove();idleAt=performance.now()+6000}
+const idle=bag(IDLE),gag=bag(GAGS),tapLine=bag(TAP);
+function post([w,text]){const li=document.createElement('li'),b=document.createElement('b');b.textContent=WHO[w][0];b.style.color=WHO[w][1];li.append(b,text);const c=$('chat'),low=c.scrollHeight-c.scrollTop-c.clientHeight<40;c.append(li);while(low&&c.children.length>200)c.firstChild.remove();if(low)c.scrollTop=c.scrollHeight;idleAt=performance.now()+6000}
 function say(list){queue=[...list];nextAt=performance.now()+350}
-setInterval(()=>{if(document.hidden)return;const t=performance.now();if(queue.length){if(t>nextAt){post(queue.shift());nextAt=t+1900}}else if(t>idleAt){if(dlg<scene.d.length)say(scene.d[dlg++]);else if(turn++%2)post(idle());else say(gag())}},150);
-// сценарии
-let scene,dlg=0,cur=-1;
-function start(i){cur=i;scene=SCENES[i];dlg=1;$('chat').textContent='';$('theme').textContent=scene.t+' ↻';try{localStorage.setItem('dk-scene',i)}catch{}post(scene.d[0][0]);say(scene.d[0].slice(1));nextAt=performance.now()+2300}
-{let last=-1;try{last=+(localStorage.getItem('dk-scene')??-1)}catch{}const h=now.getHours(),quiet=SCENES.length-1;
-start(last>=0&&last!==quiet&&(h>=23||h<5)?quiet:((last+1)%SCENES.length||0))}
-$('theme').onclick=()=>start((cur+1)%SCENES.length);
+setInterval(()=>{if(document.hidden)return;const t=performance.now();if(queue.length){if(t>nextAt){post(queue.shift());nextAt=t+1900}}else if(t>idleAt)say(nextTalk())},150);
+// одна общая лента: сюжеты, между ними шутки и одиночные сообщения
+const mixUp=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+const hello=SCENES[0][0],rest=SCENES[0].slice(1),fill=b=>[...b,[idle()],gag()];
+let plan=seen?mixUp([rest,...SCENES.slice(1)]).flatMap(fill):[...fill(rest),...mixUp(SCENES.slice(1)).flatMap(fill)];
+const nextTalk=()=>{if(!plan.length)plan=mixUp([rest,...SCENES.slice(1)]).flatMap(fill);return plan.shift()};
+post(hello[0]);say(hello.slice(1));nextAt=performance.now()+2300;
 
 // настроение
 let mood='',moodEnd=0;
